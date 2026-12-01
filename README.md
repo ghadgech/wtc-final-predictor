@@ -10,4 +10,4 @@ Open `index.html` in Chrome or Edge. No install or server needed.
 
 ## Explainer video
 
-[`video/wtc-final-predictor-explainer.mp4`](video/wtc-final-predictor-explainer.mp4) is a 2½ minute walkthrough of the app. It is built by `video/make_video.py` (Python, Pillow, MoviePy and a local text-to-speech voice), so it can be re-rendered after the app changes.
+[`video/wtc-final-predictor-explainer.mp4`](video/wtc-final-predictor-explainer.mp4) is a 3 minute walkthrough of the app. It is built by `video/make_video.py` (Python, Pillow, MoviePy and a local text-to-speech voice), so it can be re-rendered after the app changes.
