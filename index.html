@@ -69,6 +69,19 @@ input[type=range]{width:100%}
 .foot{color:var(--mut);font-size:12.5px;margin:22px 0 40px;line-height:1.6}
 a{color:var(--acc)}
 .calc{color:var(--amber);font-size:12px;margin-left:8px;font-weight:400}
+/* ask a question */
+.ask{display:flex;gap:8px}
+.ask input{flex:1;min-width:0;background:#0e1626;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit}
+.ask input:focus{outline:none;border-color:var(--acc)}
+.btn.go{background:var(--acc);color:#04202b;border-color:var(--acc);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{background:#0e1626;color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.chips button:hover{border-color:var(--acc)}
+.ans{margin-top:14px;background:var(--card2);border-radius:10px;padding:14px 16px}
+.ans .head{font-size:17px;margin:0 0 6px}.ans .yes{color:var(--amber);font-weight:700}.ans .no{color:var(--green);font-weight:700}
+.ans h4{margin:14px 0 6px;font-size:14px;color:var(--acc)}
+.ans .sc{margin:6px 0;padding:8px 10px;background:#0e1626;border-radius:8px;font-size:14px}
+.ans .sc small{display:block;color:var(--mut)}
 @media(max-width:620px){.row{grid-template-columns:24px 1fr 60px}.row .bar{display:none}.stats{grid-template-columns:1fr 1fr}.wr{grid-template-columns:1fr}.hero .r .big{font-size:34px}}
 </style>
 </head>
@@ -92,6 +105,14 @@ a{color:var(--acc)}
   </section>
 
   <section id="team"></section>
+
+  <section>
+    <h2>Ask a question</h2>
+    <p class="hint">Type a question in plain words, or tap an example. It checks every possible ending and shows the scenarios.</p>
+    <div class="ask"><input id="askIn" type="text" placeholder="Can India win all and still miss the final?" autocomplete="off"><button class="btn go" id="askBtn">Ask</button></div>
+    <div class="chips" id="askChips"></div>
+    <div id="askOut"></div>
+  </section>
 
   <section>
     <h2>What if…?</h2>
@@ -320,7 +341,7 @@ function renderTeam(){
     <h3>What ${t.name} need</h3>
     <ul class="need">${li.map(x=>`<li>${x}</li>`).join('')}</ul>${winsHtml}${helpHtml}`;
 }
-function render(){renderList();renderTeam();}
+function render(){renderList();renderTeam();renderAskChips();}
 
 /* ============ WHAT-IF + ASSUMPTIONS ============ */
 function renderWhatIf(){
@@ -356,6 +377,117 @@ document.addEventListener('input',e=>{
   else return;
   syncLabels(); later();
 });
+/* ============ ASK A QUESTION (rule-based, no AI: reads the question, then checks every ending) ============ */
+const ALIASES={SA:['south africa','proteas','sa'],AUS:['australia','aussies','aus'],NZ:['new zealand','kiwis','nz'],IND:['india','ind'],ENG:['england','eng'],BAN:['bangladesh','ban'],WI:['west indies','windies','wi'],SL:['sri lanka','sl'],PAK:['pakistan','pak']};
+function renderAskChips(){
+  const n=TEAMS[IDX[state.team]].name;
+  $('askChips').innerHTML=[`Can ${n} win all their Tests and still miss the final?`,`Can ${n} lose all their Tests and still reach the final?`]
+    .map(q=>`<button data-q="${q}">${q}</button>`).join('');
+}
+function parseQ(text){
+  const q=' '+text.toLowerCase().replace(/[^a-z' ]/g,' ')+' ';
+  let team=null,best=1e9;
+  TEAMS.forEach((t,i)=>(ALIASES[t.id]||[]).forEach(a=>{const m=new RegExp('\\b'+a+'\\b').exec(q); if(m&&m.index<best){best=m.index;team=i;}}));
+  const all=/\b(all|every|everything|sweep)\b/.test(q);
+  const iw=q.search(/\b(win|won|wins|winning|beat|beats|sweep)\b/), il=q.search(/\b(lose|lost|loses|losing)\b/);
+  let cond=null;
+  if(all&&iw>=0&&(il<0||iw<il))cond='winall'; else if(all&&il>=0)cond='loseall';
+  const neg=/(\bnot\b|n't|\bcannot\b|\bcant\b|\bmiss|\bfail|\bwithout\b|\bnever\b)/.test(q);
+  const make=/\b(make|reach|qualif\w*|enter|play)\b/.test(q);
+  const outc=neg?'miss':(make?'make':(cond==='winall'?'miss':'make'));
+  return {team,cond,outc,teamGiven:team!==null};
+}
+function analyse(ti,cond,outc){
+  const saved=state.pick; state.pick={}; const cfg=buildCfg(); state.pick=saved;   // ignore What-if picks: answer from the whole picture
+  const S=cfg.series.length, Tn=cfg.T;
+  const ser=cfg.series.map((s,k)=>{
+    if(s.h!==ti&&s.a!==ti)return s;
+    const sr=SERIES[k], n=sr.n, mine=s.h===ti;
+    const allowed=[]; sr.out.forEach((o,i)=>{ if((cond==='winall'?(mine?o.wh:o.wa):(mine?o.wa:o.wh))===n)allowed.push(i); });
+    const tot=allowed.reduce((a,i)=>a+sr.out[i].p,0);
+    return Object.assign({},s,{allowed,p:sr.out.map((o,i)=>allowed.includes(i)?o.p/tot:0)});
+  });
+  const pts=Float64Array.from(cfg.pts), inv=cfg.inv, tb=cfg.tb, idx=new Int32Array(S);
+  let pTot=0,pHit=0,nTot=0,nHit=0; const pairs={}, top=[], K=1;
+  const cls=SERIES.map(sr=>sr.out.map(o=>o.wh>o.wa?0:o.wh===o.wa?1:2)), base=new Float64Array(S*3), hit=new Float64Array(S*3);
+  function leaf(p){
+    nTot++; pTot+=p; for(let s=0;s<S;s++)base[s*3+cls[s][idx[s]]]+=p;
+    let a=-1,b=-1,sa=-1,sb=-1;
+    for(let t=0;t<Tn;t++){const sc=pts[t]*inv[t]+tb[t]; if(sc>sa){b=a;sb=sa;a=t;sa=sc;} else if(sc>sb){b=t;sb=sc;}}
+    const inTop=(a===ti||b===ti);
+    if(inTop!==(outc==='make'))return;
+    nHit++; pHit+=p; for(let s=0;s<S;s++)hit[s*3+cls[s][idx[s]]]+=p;
+    const key=outc==='miss'?Math.min(a,b)+'-'+Math.max(a,b):String(a===ti?b:a);
+    pairs[key]=(pairs[key]||0)+p;
+    if(top.length<K||p>top[top.length-1].p){top.push({p,idx:Array.from(idx),key}); top.sort((x,y)=>y.p-x.p); if(top.length>K)top.pop();}
+  }
+  function rec(s,p){
+    if(s===S){leaf(p);return;}
+    const sr=ser[s], h=sr.h, a=sr.a, al=sr.allowed;
+    for(let k=0;k<al.length;k++){
+      const o=al[k]; idx[s]=o;
+      pts[h]+=sr.ph[o]; pts[a]+=sr.pa[o];
+      rec(s+1,p*sr.p[o]);
+      pts[h]-=sr.ph[o]; pts[a]-=sr.pa[o];
+    }
+  }
+  rec(0,1);
+  return {nTot,nHit,pTot,pHit,pairs,top,base,hit,left:cfg.left[ti]};
+}
+function ask(text){
+  const out=$('askOut'); text=(text||'').trim();
+  if(!text){out.innerHTML='';return;}
+  const q=parseQ(text);
+  if(!q.cond){
+    out.innerHTML=`<div class="ans"><p class="head">I can answer questions like these:</p><ul class="need"><li>Can India win all their Tests and still miss the final?</li><li>Can South Africa lose all their Tests and still reach the final?</li></ul><p class="hint" style="margin:8px 0 0">Mention a team and say "win all" or "lose all". Other questions are not understood yet.</p></div>`;
+    return;
+  }
+  const ti=q.team!==null?q.team:IDX[state.team], t=TEAMS[ti];
+  out.innerHTML='<div class="ans">Checking every possible ending…</div>';
+  setTimeout(()=>{
+    const r=analyse(ti,q.cond,q.outc), left=r.left;
+    const doing=q.cond==='winall'?`win all ${left} remaining Tests`:`lose all ${left} remaining Tests`;
+    const done=q.outc==='miss'?'still miss the final':'still reach the final';
+    if(left===0){out.innerHTML=`<div class="ans"><p class="head">${t.name} have no Tests left, so there is nothing to win or lose.</p></div>`;return;}
+    let h=`<div class="ans">`;
+    if(r.nHit===0){
+      h+=`<p class="head"><span class="no">No.</span> If ${t.name} ${doing}, they ${q.outc==='miss'?'always reach the final':'never reach the final'}, whatever the other series do.</p>
+        <p class="hint" style="margin:0">All ${r.nTot.toLocaleString()} endings checked in which ${t.name} ${doing}.</p></div>`;
+    }else{
+      const share=r.pHit/r.pTot;
+      if(share>=0.999)h+=`<p class="head"><span class="yes">Yes, always.</span> ${t.name} ${q.outc==='miss'?'cannot reach the final even if they':'reach the final even if they'} ${doing}. Every one of the ${r.nTot.toLocaleString()} endings checked ends that way.</p>`;
+      else h+=`<p class="head"><span class="yes">Yes.</span> ${t.name} can ${doing} and ${done}. In the model that happens about <b>${fmtP(share)}</b> of the time (${r.nHit.toLocaleString()} of the ${r.nTot.toLocaleString()} endings in which ${t.name} ${doing}).</p>`;
+      const pk=Object.entries(r.pairs).sort((a,b)=>b[1]-a[1]).slice(0,3);
+      h+=q.outc==='miss'?`<h4>Who plays the final instead</h4>`:`<h4>Who they would meet in the final</h4>`;
+      h+=`<ul class="need">`+pk.map(([k,v])=>{
+        const names=k.split('-').map(x=>TEAMS[+x].name);
+        return `<li>${names.join(' and ')}: ${fmtP(v/r.pHit)} of these cases</li>`;}).join('')+`</ul>`;
+      const lines=[];
+      SERIES.forEach((sr,k)=>{
+        if(sr.h===ti||sr.a===ti)return;
+        const names=[`${sr.h} win`,'level',`${sr.a} win`];
+        for(let c=0;c<3;c++){
+          const hv=r.hit[k*3+c]/r.pHit, bv=r.base[k*3+c]/r.pTot;
+          if(hv-bv>0.08)lines.push({lift:hv-bv,txt:`<b>${sr.h} v ${sr.a}:</b> ${names[c]} in ${fmtP(hv)} of these cases (normally ${fmtP(bv)})`});
+        }
+      });
+      lines.sort((x,y)=>y.lift-x.lift);
+      h+=`<h4>What usually goes wrong in the other series</h4>`;
+      h+=lines.length?`<ul class="need">`+lines.slice(0,4).map(x=>`<li>${x.txt}</li>`).join('')+`</ul>`:`<p class="hint" style="margin:0">No single series stands out; it takes an unlucky mix of results.</p>`;
+      const sc=r.top[0];
+      const parts=SERIES.map((sr,s)=>({sr,o:sr.out[sc.idx[s]]})).filter(x=>x.sr.h!==ti&&x.sr.a!==ti).map(x=>`${x.sr.h} v ${x.sr.a}: ${neutralLabel(x.sr,x.o)}`);
+      h+=`<h4>One example ending</h4><div class="sc">${t.name} ${doing}. ${parts.join(' · ')}<small>Final: ${q.outc==='miss'?sc.key.split('-').map(x=>TEAMS[+x].id).join(' v '):t.id+' v '+TEAMS[+sc.key].id}. Each exact ending is rare (this, the likeliest, is ${fmtP(sc.p/r.pTot)}), so the patterns above matter more.</small></div>`;
+      h+=`<p class="hint" style="margin:10px 0 0">${r.nHit.toLocaleString()} endings fit. Estimates from the model, using the assumptions below.</p></div>`;
+    }
+    out.innerHTML=h;
+  },30);
+}
+document.addEventListener('click',e=>{
+  if(e.target.id==='askBtn')ask($('askIn').value);
+  const c=e.target.closest('#askChips button'); if(c){$('askIn').value=c.dataset.q; ask(c.dataset.q);}
+});
+$('askIn').addEventListener('keydown',e=>{if(e.key==='Enter')ask(e.target.value);});
+
 /* optional shareable state: ?team=IND&pick=INDAUS:hs,SAENG:lv */
 (function(){
   const q=new URLSearchParams(location.search);
