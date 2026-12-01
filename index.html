@@ -219,6 +219,7 @@ function buildCfg(){
 /* ============ RUNNING ============ */
 let worker=null, reqId=0, res=null, cfgNow=null;
 try{
+  if(new URLSearchParams(location.search).has('sync'))throw 0;   // ?sync skips the worker (used for screenshots)
   const src='self.onmessage=function(e){postMessage({id:e.data.id,r:('+runEngine.toString()+')(e.data.cfg)})}';
   worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
   worker.onmessage=e=>{ if(e.data.id===reqId) done(e.data.r); };
@@ -341,6 +342,12 @@ document.addEventListener('input',e=>{
   else return;
   syncLabels(); later();
 });
+/* optional shareable state: ?team=IND&pick=INDAUS:hs,SAENG:lv */
+(function(){
+  const q=new URLSearchParams(location.search);
+  if(IDX[q.get('team')]!==undefined)state.team=q.get('team');
+  (q.get('pick')||'').split(',').forEach(x=>{const [k,v]=x.split(':'); if(SERIES.some(s=>s.key===k)&&CHOICES.some(c=>c.k===v))state.pick[k]=v;});
+})();
 renderWhatIf(); buildSliders(); recompute();
 </script>
 </body>
