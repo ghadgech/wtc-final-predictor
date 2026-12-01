@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WTC 2025–27 Final Predictor</title>
+<style>
+:root{--bg:#0b1220;--card:#121a2b;--card2:#18223a;--line:#25324d;--tx:#e7ecf5;--mut:#93a0b8;--acc:#4cc9f0;--green:#34d399;--red:#f87171;--amber:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header,main{max-width:900px;margin:0 auto;padding:0 20px}
+header{padding-top:22px}
+h1{margin:0;font-size:26px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);font-size:14px;margin-top:2px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:18px}
+h2{margin:0 0 4px;font-size:19px}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.badge{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;font-weight:700;font-size:12px;border:2px solid rgba(255,255,255,.25);flex:none}
+.badge.big{width:64px;height:64px;font-size:19px}
+/* ranked list */
+.list{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:28px 1fr 2fr 70px;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.row:hover{background:var(--card2)}
+.row.sel{background:var(--card2);border-color:var(--acc)}
+.row .nm{display:flex;align-items:center;gap:10px}
+.row .nm small{display:block;color:var(--mut);font-size:12px;line-height:1.1}
+.bar{height:16px;background:#0e1626;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#0ea5e9,#34d399);border-radius:8px}
+.row b{text-align:right;font-size:18px}
+.row .pos{color:var(--mut)}
+.row.out{opacity:.5}
+/* team panel */
+.hero{display:flex;gap:16px;align-items:center}
+.hero h2{font-size:24px;margin:0}
+.big{font-size:44px;font-weight:700;line-height:1}
+.hero .r{margin-left:auto;text-align:right}
+.hero .r small{color:var(--mut);display:block}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.tag.ok{background:rgba(52,211,153,.18);color:var(--green)}.tag.bad{background:rgba(248,113,113,.18);color:var(--red)}.tag.mid{background:rgba(251,191,36,.18);color:var(--amber)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.stat{background:var(--card2);border-radius:10px;padding:10px 12px}
+.stat small{display:block;color:var(--mut);font-size:12px}.stat b{font-size:18px}
+h3{margin:20px 0 8px;font-size:16px;color:var(--acc)}
+.need{margin:0;padding-left:20px}.need li{margin:6px 0}
+.wrow{display:grid;grid-template-columns:90px 1fr 60px;gap:10px;align-items:center;margin:5px 0}
+.wrow b{text-align:right}
+.help{margin:6px 0;color:var(--tx)}.help .g{color:var(--green)}.help .r2{color:var(--red)}
+/* what-if */
+.wi{display:grid;gap:10px}
+.wr{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+.wr .t small{display:block;color:var(--mut);font-size:12px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{flex:1;min-width:64px;background:#0e1626;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 6px;font:inherit;font-size:13px;cursor:pointer}
+.seg button:hover{border-color:var(--acc)}
+.seg button.on{background:var(--acc);color:#04202b;border-color:var(--acc);font-weight:700}
+.btn{background:#0e1626;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+details summary{cursor:pointer;font-weight:600;font-size:16px}
+.sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 24px;margin-top:12px}
+.sl div{display:grid;grid-template-columns:110px 1fr 46px;align-items:center;gap:8px;font-size:14px}
+input[type=range]{width:100%}
+.foot{color:var(--mut);font-size:12.5px;margin:22px 0 40px;line-height:1.6}
+a{color:var(--acc)}
+.calc{color:var(--amber);font-size:12px;margin-left:8px;font-weight:400}
+@media(max-width:620px){.row{grid-template-columns:24px 1fr 60px}.row .bar{display:none}.stats{grid-template-columns:1fr 1fr}.wr{grid-template-columns:1fr}.hero .r .big{font-size:34px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏏 <span>WTC 2025–27</span> Final Predictor</h1>
+  <div class="sub" id="sub"></div>
+</header>
+<main>
+  <section>
+    <h2>Chance of reaching the final <span class="calc" id="calc"></span></h2>
+    <p class="hint">The top two teams on points percentage (PCT) play the final. Tap a team to see what it needs.</p>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section id="team"></section>
+
+  <section>
+    <h2>What if…?</h2>
+    <p class="hint">Choose how each remaining series ends. The chances above update straight away. Try <b>IND 5–0</b> in India v Australia.</p>
+    <div class="wi" id="wi"></div>
+    <p style="margin:14px 0 0"><button class="btn" id="resetWi">Clear all</button></p>
+  </section>
+
+  <section>
+    <details>
+      <summary>How are the percentages worked out?</summary>
+      <p class="hint" style="margin-top:8px">Every remaining Test is a win, draw or loss with odds based on team strength and home advantage (my own judgement, change it below). All 4 million-odd combinations of series results are counted exactly. Ties on PCT are split by current table position.</p>
+      <div class="sl" id="sl"></div>
+      <p style="margin:12px 0 0"><button class="btn" id="resetAs">Reset</button></p>
+    </details>
+  </section>
+
+  <p class="foot">Data as of <b id="asof"></b>, compiled from the <a href="https://en.wikipedia.org/wiki/2025%E2%80%932027_World_Test_Championship" target="_blank" rel="noopener">Wikipedia WTC 2025–27 page</a>; check against the ICC table. To update, edit the <code>DATA</code> block at the top of the script. Percentages are model estimates, not official ICC projections.</p>
+</main>
+
+<script>
+/* ============ DATA (edit after each series) ============ */
+const DATA = {
+  asOf: '1 December 2026 (after NZ v IND, 2nd Test)',
+  final: 'The Oval, London, 8–12 June 2027',
+  teams: [
+    {id:'SA', name:'South Africa',c:'#12805c',tc:'#fff',pld:9, w:7,l:2,d:0,ded:0, pts:84, s:.45},
+    {id:'AUS',name:'Australia',   c:'#f2b705',tc:'#222',pld:13,w:9,l:4,d:0,ded:0, pts:108,s:.45},
+    {id:'NZ', name:'New Zealand', c:'#2b2f3a',tc:'#fff',pld:8, w:4,l:1,d:3,ded:0, pts:60, s:.25},
+    {id:'IND',name:'India',       c:'#1e66d0',tc:'#fff',pld:13,w:5,l:4,d:4,ded:0, pts:76, s:.30},
+    {id:'ENG',name:'England',     c:'#c8102e',tc:'#fff',pld:16,w:7,l:8,d:1,ded:14,pts:74, s:.10},
+    {id:'BAN',name:'Bangladesh',  c:'#0a7d5a',tc:'#fff',pld:10,w:3,l:5,d:2,ded:0, pts:44, s:-.45},
+    {id:'WI', name:'West Indies', c:'#7b0f2b',tc:'#fff',pld:14,w:3,l:8,d:3,ded:2, pts:46, s:-.60},
+    {id:'SL', name:'Sri Lanka',   c:'#2a4fb0',tc:'#fff',pld:8, w:1,l:3,d:4,ded:15,pts:13, s:-.30},
+    {id:'PAK',name:'Pakistan',    c:'#0b6b2f',tc:'#fff',pld:11,w:3,l:7,d:1,ded:24,pts:16, s:-.15}
+  ],
+  // remaining series: h = home team, a = visitors, n = number of Tests
+  series: [
+    {key:'AUSNZ', h:'AUS',a:'NZ', n:4,when:'Dec 2026 – Jan 2027'},
+    {key:'SAENG', h:'SA', a:'ENG',n:3,when:'Dec 2026 – Jan 2027'},
+    {key:'INDAUS',h:'IND',a:'AUS',n:5,when:'Jan – Mar 2027'},
+    {key:'NZSL',  h:'NZ', a:'SL', n:2,when:'Feb 2027'},
+    {key:'BANENG',h:'BAN',a:'ENG',n:2,when:'Feb 2027'},
+    {key:'SLSA',  h:'SL', a:'SA', n:2,when:'Feb – Mar 2027'},
+    {key:'PAKNZ', h:'PAK',a:'NZ', n:2,when:'Mar 2027'}
+  ]
+};
+const DEFAULTS = {draw:.22, home:.30};
+
+/* ============ ENGINE (runs in a Web Worker; must stay self-contained) ============ */
+function runEngine(cfg){
+  const T=cfg.T, S=cfg.series.length, ser=cfg.series;
+  const pts=Float64Array.from(cfg.pts), inv=cfg.inv, tb=cfg.tb;
+  const wins=new Int32Array(T), idx=new Int32Array(S);
+  const offs=[]; let stride=0;
+  for(let s=0;s<S;s++){offs.push(stride);stride+=ser[s].p.length;}
+  const W=cfg.maxLeft+1;
+  const top2=new Float64Array(T), acc=new Float64Array(T*stride);
+  const winTot=new Float64Array(T*W), winTop=new Float64Array(T*W);
+  const minP=new Float64Array(T).fill(Infinity), maxP=new Float64Array(T).fill(-Infinity);
+  let secSum=0;
+  function leaf(p){
+    let a=-1,b=-1,sa=-1,sb=-1;
+    for(let t=0;t<T;t++){
+      const raw=pts[t]*inv[t], sc=raw+tb[t];
+      if(raw<minP[t])minP[t]=raw; if(raw>maxP[t])maxP[t]=raw;
+      if(sc>sa){b=a;sb=sa;a=t;sa=sc;} else if(sc>sb){b=t;sb=sc;}
+      winTot[t*W+wins[t]]+=p;
+    }
+    top2[a]+=p; top2[b]+=p; secSum+=p*pts[b]*inv[b];
+    const ra=a*stride, rb=b*stride;
+    for(let s=0;s<S;s++){const o=offs[s]+idx[s]; acc[ra+o]+=p; acc[rb+o]+=p;}
+    winTop[a*W+wins[a]]+=p; winTop[b*W+wins[b]]+=p;
+  }
+  function rec(s,p){
+    if(s===S){leaf(p);return;}
+    const sr=ser[s], h=sr.h, a=sr.a, al=sr.allowed;
+    for(let k=0;k<al.length;k++){
+      const o=al[k]; idx[s]=o;
+      pts[h]+=sr.ph[o]; pts[a]+=sr.pa[o]; wins[h]+=sr.wh[o]; wins[a]+=sr.wa[o];
+      rec(s+1,p*sr.p[o]);
+      pts[h]-=sr.ph[o]; pts[a]-=sr.pa[o]; wins[h]-=sr.wh[o]; wins[a]-=sr.wa[o];
+    }
+  }
+  rec(0,1);
+  return {top2,acc,stride,offs,winTot,winTop,W,minP,maxP,cutoff:secSum};
+}
+
+/* ============ MODEL ============ */
+const TEAMS=DATA.teams, T=TEAMS.length, IDX={}; TEAMS.forEach((t,i)=>IDX[t.id]=i);
+const SERIES=DATA.series;
+const state={team:'IND', pick:{}, draw:DEFAULTS.draw, home:DEFAULTS.home, s:TEAMS.map(t=>t.s)};
+const fact=n=>n<2?1:n*fact(n-1);
+const $=id=>document.getElementById(id);
+
+SERIES.forEach(sr=>{
+  const out=[];
+  for(let wh=0;wh<=sr.n;wh++)for(let wa=0;wa<=sr.n-wh;wa++)out.push({wh,wa,d:sr.n-wh-wa});
+  out.sort((x,y)=>(y.wh-y.wa)-(x.wh-x.wa)||y.wh-x.wh);
+  sr.out=out;
+});
+/* what-if choices, from the home side's point of view */
+const CHOICES=[
+  {k:'hs',test:(o,n)=>o.wh===n},
+  {k:'hw',test:(o,n)=>o.wh>o.wa},
+  {k:'lv',test:(o,n)=>o.wh===o.wa},
+  {k:'aw',test:(o,n)=>o.wa>o.wh},
+  {k:'as',test:(o,n)=>o.wa===n}
+];
+const choiceLabel=(k,sr)=>({hs:`${sr.h} ${sr.n}–0`,hw:`${sr.h} win`,lv:'Level',aw:`${sr.a} win`,as:`${sr.a} ${sr.n}–0`})[k];
+const sigma=x=>1/(1+Math.exp(-x));
+function seriesProbs(sr){
+  const h=IDX[sr.h], a=IDX[sr.a];
+  const pw=sigma(state.s[h]-state.s[a]+state.home);
+  const pH=(1-state.draw)*pw, pA=(1-state.draw)*(1-pw), pD=state.draw;
+  sr.out.forEach(o=>{o.p=fact(sr.n)/(fact(o.wh)*fact(o.d)*fact(o.wa))*Math.pow(pH,o.wh)*Math.pow(pD,o.d)*Math.pow(pA,o.wa);});
+}
+function buildCfg(){
+  const left=new Array(T).fill(0);
+  SERIES.forEach(sr=>{left[IDX[sr.h]]+=sr.n;left[IDX[sr.a]]+=sr.n;});
+  SERIES.forEach(seriesProbs);
+  let combos=1;
+  const series=SERIES.map(sr=>{
+    const ch=CHOICES.find(c=>c.k===state.pick[sr.key]);
+    const allowed=[]; sr.out.forEach((o,i)=>{ if(!ch||ch.test(o,sr.n))allowed.push(i); });
+    const tot=allowed.reduce((s,i)=>s+sr.out[i].p,0);
+    combos*=allowed.length;
+    return {h:IDX[sr.h],a:IDX[sr.a],allowed,
+      p:sr.out.map((o,i)=>allowed.includes(i)?o.p/tot:0),
+      ph:sr.out.map(o=>12*o.wh+4*o.d), pa:sr.out.map(o=>12*o.wa+4*o.d),
+      wh:sr.out.map(o=>o.wh), wa:sr.out.map(o=>o.wa)};
+  });
+  return {T,left,combos,maxLeft:Math.max(...left),series,
+    pts:TEAMS.map(t=>t.pts),
+    inv:TEAMS.map((t,i)=>1/(12*(t.pld+left[i]))),
+    tb:TEAMS.map(t=>t.pts/(12*t.pld)*1e-9)};
+}
+
+/* ============ RUNNING ============ */
+let worker=null, reqId=0, res=null, cfgNow=null;
+try{
+  const src='self.onmessage=function(e){postMessage({id:e.data.id,r:('+runEngine.toString()+')(e.data.cfg)})}';
+  worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  worker.onmessage=e=>{ if(e.data.id===reqId) done(e.data.r); };
+  worker.onerror=()=>{worker=null;recompute();};
+}catch(err){worker=null;}
+function recompute(){
+  const cfg=buildCfg(); cfgNow=cfg; const id=++reqId;
+  $('calc').textContent='updating…';
+  if(worker) worker.postMessage({id,cfg});
+  else setTimeout(()=>{ if(id===reqId) done(runEngine(cfg)); },20);
+}
+function done(r){ res=r; res.cfg=cfgNow; $('calc').textContent=''; render(); }
+
+/* ============ HELPERS ============ */
+const fmtP=p=>{ if(p<=0)return '0%'; if(p>=1-1e-9)return '100%'; if(p<0.001)return '<0.1%'; if(p>0.999)return '>99.9%'; return (p*100).toFixed(p<0.1||p>0.9?1:0)+'%';};
+const badge=(t,cls='')=>`<span class="badge ${cls}" style="background:${t.c};color:${t.tc}">${t.id}</span>`;
+const curPct=t=>t.pts/(12*t.pld);
+const rankOrder=TEAMS.map((t,i)=>i).sort((a,b)=>curPct(TEAMS[b])-curPct(TEAMS[a]));
+const posOf=i=>rankOrder.indexOf(i)+1;
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+function neutralLabel(sr,o){
+  if(o.wh>o.wa)return `${sr.h} win ${o.wh}–${o.wa}`;
+  if(o.wa>o.wh)return `${sr.a} win ${o.wa}–${o.wh}`;
+  return o.d===sr.n?'all draws':`level ${o.wh}–${o.wa}`;
+}
+const cond=(i,s,o)=>{ const pr=res.cfg.series[s].p[o]; return pr>0? res.acc[i*res.stride+res.offs[s]+o]/pr:0; };
+
+/* ============ RENDER ============ */
+function renderList(){
+  $('sub').textContent=`Updated to ${DATA.asOf} · Final: ${DATA.final}`;
+  $('asof').textContent=DATA.asOf;
+  const order=TEAMS.map((t,i)=>i).sort((a,b)=>res.top2[b]-res.top2[a]||curPct(TEAMS[b])-curPct(TEAMS[a]));
+  $('list').innerHTML=order.map((i,n)=>{
+    const t=TEAMS[i],p=res.top2[i];
+    const sub=p>=1-1e-9?'Qualified':p===0?'Cannot reach the final':`${(curPct(t)*100).toFixed(1)}% now · ${res.cfg.left[i]} Tests left`;
+    return `<div class="row ${t.id===state.team?'sel':''} ${p===0?'out':''}" data-t="${t.id}">
+      <span class="pos">${n+1}</span>
+      <div class="nm">${badge(t)}<div>${t.name}<small>${sub}</small></div></div>
+      <div class="bar"><i style="width:${p*100}%"></i></div><b>${fmtP(p)}</b></div>`;
+  }).join('');
+}
+function renderTeam(){
+  const i=IDX[state.team], t=TEAMS[i], p=res.top2[i], left=res.cfg.left[i], W=res.W;
+  const wr=[];
+  for(let k=0;k<=left;k++){const tot=res.winTot[i*W+k]; if(tot>1e-12)wr.push({k,c:res.winTop[i*W+k]/tot});}
+  const k50=wr.find(r=>r.c>=0.5), k90=wr.find(r=>r.c>=0.9), best=wr[wr.length-1];
+  let cls='mid',tag='In the race',vt='';
+  const li=[];
+  if(p>=1-1e-9){cls='ok';tag='Qualified';li.push('Certain to finish in the top two, whatever happens next.');}
+  else if(p===0){cls='bad';tag='Out';li.push(`Cannot reach the final. Even winning everything left, their best possible PCT is ${(res.maxP[i]*100).toFixed(1)}%, which is not enough for the top two.`);}
+  else{
+    if(left===0)li.push('Their Tests are finished. Their place now depends only on other teams’ results.');
+    else{
+      li.push(k50?(k50.k===left?`Must <b>win all ${left} remaining Tests</b> to have even odds.`:`Needs at least <b>${k50.k} wins from ${left}</b> remaining Tests to have even odds.`)
+        :`Even winning all ${left} remaining Tests gives only ${fmtP(best.c)}. They also need other results to go their way.`);
+      if(k90&&k90.k!==k50?.k)li.push(`To be nearly safe, <b>${k90.k===left?'win all '+left:k90.k+' wins from '+left}</b>.`);
+      if(best&&best.c>=1-1e-9)li.push('Winning every Test left guarantees a place in the final.');
+      li.push(`The final spot usually needs about <b>${(res.cutoff*100).toFixed(0)}%</b> PCT. Their best possible is ${(res.maxP[i]*100).toFixed(1)}%.`);
+    }
+  }
+  let winsHtml='';
+  if(p>0&&p<1-1e-9&&left>0)
+    winsHtml=`<h3>Chance of the final by wins in their last ${left} Tests</h3>`+wr.map(r=>`<div class="wrow"><span>${r.k} win${r.k===1?'':'s'}</span><div class="bar"><i style="width:${r.c*100}%"></i></div><b>${fmtP(r.c)}</b></div>`).join('');
+
+  let helps=[];
+  if(p>0&&p<1-1e-9)SERIES.forEach((sr,s)=>{
+    if(sr.h===t.id||sr.a===t.id)return;
+    const arr=sr.out.map((o,oi)=>({o,c:cond(i,s,oi),pr:res.cfg.series[s].p[oi]})).filter(x=>x.pr>0.02);
+    if(arr.length<2)return;
+    const mx=arr.reduce((a,b)=>b.c>a.c?b:a), mn=arr.reduce((a,b)=>b.c<a.c?b:a);
+    helps.push({sr,mx,mn,sw:mx.c-mn.c});
+  });
+  helps=helps.filter(h=>h.sw>0.02).sort((a,b)=>b.sw-a.sw).slice(0,3);
+  const helpHtml=helps.length?`<h3>Other results that matter most</h3>`+helps.map(h=>`<div class="help"><b>${h.sr.h} v ${h.sr.a}:</b> <span class="g">${neutralLabel(h.sr,h.mx.o)} helps (${fmtP(h.mx.c)})</span>, <span class="r2">${neutralLabel(h.sr,h.mn.o)} hurts (${fmtP(h.mn.c)})</span></div>`).join(''):'';
+
+  $('team').innerHTML=`<div class="hero">${badge(t,'big')}<div><h2>${t.name}</h2><span class="tag ${cls}">${tag}</span></div>
+      <div class="r"><div class="big">${fmtP(p)}</div><small>chance of the final</small></div></div>
+    <div class="stats">
+      <div class="stat"><small>Table position</small><b>#${posOf(i)} of 9</b></div>
+      <div class="stat"><small>Points %</small><b>${(curPct(t)*100).toFixed(1)}%</b></div>
+      <div class="stat"><small>Record</small><b>${t.w}W ${t.d}D ${t.l}L</b></div>
+      <div class="stat"><small>Tests left</small><b>${left}</b></div>
+    </div>
+    <h3>What ${t.name} need</h3>
+    <ul class="need">${li.map(x=>`<li>${x}</li>`).join('')}</ul>${winsHtml}${helpHtml}`;
+}
+function render(){renderList();renderTeam();}
+
+/* ============ WHAT-IF + ASSUMPTIONS ============ */
+function renderWhatIf(){
+  $('wi').innerHTML=SERIES.map(sr=>{
+    const H=TEAMS[IDX[sr.h]],A=TEAMS[IDX[sr.a]];
+    return `<div class="wr"><div class="t"><b>${H.name} v ${A.name}</b><small>${plural(sr.n,'Test')} · ${sr.when}</small></div>
+      <div class="seg" data-s="${sr.key}"><button data-k="" class="${state.pick[sr.key]?'':'on'}">Open</button>${CHOICES.map(c=>`<button data-k="${c.k}" class="${state.pick[sr.key]===c.k?'on':''}">${choiceLabel(c.k,sr)}</button>`).join('')}</div></div>`;
+  }).join('');
+}
+function buildSliders(){
+  const rows=[`<div><span>Draw chance</span><input type="range" min="0.05" max="0.45" step="0.01" id="rDraw" value="${state.draw}"><b id="vDraw"></b></div>`,
+    `<div><span>Home advantage</span><input type="range" min="0" max="0.8" step="0.05" id="rHome" value="${state.home}"><b id="vHome"></b></div>`];
+  TEAMS.forEach((t,i)=>rows.push(`<div><span>${t.name}</span><input type="range" min="-1" max="1" step="0.05" data-ts="${i}" value="${state.s[i]}"><b id="vS${i}"></b></div>`));
+  $('sl').innerHTML=rows.join(''); syncLabels();
+}
+function syncLabels(){
+  $('vDraw').textContent=Math.round(state.draw*100)+'%';
+  $('vHome').textContent='+'+state.home.toFixed(2);
+  TEAMS.forEach((t,i)=>{$('vS'+i).textContent=(state.s[i]>0?'+':'')+state.s[i].toFixed(2);});
+}
+let tmr=null; const later=()=>{clearTimeout(tmr);tmr=setTimeout(recompute,150);};
+document.addEventListener('click',e=>{
+  const row=e.target.closest('[data-t]'); if(row){state.team=row.dataset.t; if(res)render(); return;}
+  const b=e.target.closest('.seg button');
+  if(b){const key=b.parentNode.dataset.s; if(b.dataset.k)state.pick[key]=b.dataset.k; else delete state.pick[key]; renderWhatIf(); recompute(); return;}
+  if(e.target.id==='resetWi'){state.pick={};renderWhatIf();recompute();}
+  if(e.target.id==='resetAs'){state.draw=DEFAULTS.draw;state.home=DEFAULTS.home;state.s=TEAMS.map(t=>t.s);buildSliders();recompute();}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='rDraw')state.draw=+e.target.value;
+  else if(e.target.id==='rHome')state.home=+e.target.value;
+  else if(e.target.dataset.ts!==undefined)state.s[+e.target.dataset.ts]=+e.target.value;
+  else return;
+  syncLabels(); later();
+});
+renderWhatIf(); buildSliders(); recompute();
+</script>
+</body>
+</html>
